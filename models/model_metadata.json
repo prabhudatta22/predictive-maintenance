@@ -30,8 +30,8 @@
     "fp": 930,
     "fn": 364,
     "tp": 2099,
-    "train_seconds": 64.0494
+    "train_seconds": 36.1532
   },
   "sklearn_version": "1.9.1",
-  "trained_at_utc": "2026-11-29T06:35:39+00:00"
+  "trained_at_utc": "2026-11-29T11:14:33+00:00"
 }
