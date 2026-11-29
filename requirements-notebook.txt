@@ -1,0 +1,8 @@
+# Extra dependencies for running notebooks/Predictive_Maintenance_EDA_and_Modeling.ipynb
+-r requirements-pipeline.txt
+matplotlib==3.11.2
+seaborn==0.13.2
+scipy==1.18.1
+statsmodels==0.15.0
+shap==0.54.1
+jupyter

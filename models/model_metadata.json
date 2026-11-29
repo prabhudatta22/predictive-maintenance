@@ -1,0 +1,37 @@
+{
+  "model_name": "GradientBoosting",
+  "best_params": {
+    "learning_rate": 0.05,
+    "max_depth": 2,
+    "n_estimators": 200
+  },
+  "features": [
+    "engine_rpm",
+    "lub_oil_pressure",
+    "fuel_pressure",
+    "coolant_pressure",
+    "lub_oil_temp",
+    "coolant_temp"
+  ],
+  "target": "engine_condition",
+  "positive_class": "1 = faulty / needs maintenance",
+  "selection_metric": "cv_roc_auc",
+  "decision_threshold": 0.5,
+  "test_metrics": {
+    "cv_roc_auc": 0.7024,
+    "accuracy": 0.6688,
+    "precision_faulty": 0.693,
+    "recall_faulty": 0.8522,
+    "f1_faulty": 0.7644,
+    "recall_normal": 0.356,
+    "f1_macro": 0.6036,
+    "roc_auc": 0.7016,
+    "tn": 514,
+    "fp": 930,
+    "fn": 364,
+    "tp": 2099,
+    "train_seconds": 64.0494
+  },
+  "sklearn_version": "1.9.1",
+  "trained_at_utc": "2026-11-29T06:35:39+00:00"
+}
