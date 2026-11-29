@@ -1,0 +1,115 @@
+name: ML Pipeline
+
+# Runs on every push. Model commits include [skip ci], and model-only pushes are
+# ignored, so the commit step does not start another run.
+on:
+  push:
+    paths-ignore:
+      - "models/**"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ml-pipeline-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  register:
+    name: Register & validate data
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements-pipeline.txt
+
+      - name: Install pipeline dependencies
+        run: pip install -r requirements-pipeline.txt
+
+      - name: Register and validate dataset
+        run: python src/data_register.py
+
+  prepare:
+    name: Clean & split data
+    needs: register
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements-pipeline.txt
+
+      - name: Install pipeline dependencies
+        run: pip install -r requirements-pipeline.txt
+
+      - name: Clean data and write stratified split
+        run: python src/data_prep.py
+
+      - name: Upload prepared data
+        uses: actions/upload-artifact@v4
+        with:
+          name: prepared-data
+          path: data/prepared/
+          if-no-files-found: error
+          retention-days: 14
+
+  train:
+    name: Train, tune, track & commit model
+    needs: prepare
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements-pipeline.txt
+
+      - name: Install pipeline dependencies
+        run: pip install -r requirements-pipeline.txt
+
+      - name: Download prepared data
+        uses: actions/download-artifact@v4
+        with:
+          name: prepared-data
+          path: data/prepared
+
+      - name: Train, tune, and track models
+        run: python src/train.py
+
+      - name: Upload MLflow tracking store
+        uses: actions/upload-artifact@v4
+        with:
+          name: mlflow-tracking
+          path: |
+            mlflow.db
+            mlruns/
+          if-no-files-found: warn
+          retention-days: 14
+
+      - name: Commit best model
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add models/best_model.joblib models/model_metadata.json reports/model_comparison.csv
+          if git diff --staged --quiet; then
+            echo "Model artifacts unchanged; nothing to commit."
+          else
+            git commit -m "Update best model from training pipeline [skip ci]"
+            git push
+          fi
